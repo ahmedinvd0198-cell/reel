@@ -1,0 +1,21 @@
+{
+  "name": "novyra-reel-engine",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "render": "remotion render src/remotion/index.ts NOVYRA_REEL out/novyra-reel.mp4"
+  },
+  "dependencies": {
+    "@remotion/player": "^4.0.344",
+    "next": "^15.5.9",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remotion": "^4.0.344"
+  },
+  "devDependencies": {
+    "@remotion/cli": "^4.0.344"
+  }
+}
