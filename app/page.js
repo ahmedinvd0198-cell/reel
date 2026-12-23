@@ -29,6 +29,10 @@ export default function Home(){
   const [saved,setSaved]=useState(false);
   const [browserVoice,setBrowserVoice]=useState('loading');
   const [duration,setDuration]=useState(45);
+  const [prompt,setPrompt]=useState('Create a premium Instagram Reel showing why local businesses need a professional website.');
+  const [storyboard,setStoryboard]=useState(null);
+  const [storyboardStatus,setStoryboardStatus]=useState('');
+  const [storyboardLoading,setStoryboardLoading]=useState(false);
 
   useEffect(()=>{
     try {
@@ -91,6 +95,23 @@ export default function Home(){
     }catch(error){setVoiceStatus(error.message||'Voice generation failed.');}
     finally{setGenerating(false);}
   };
+
+  const generateStoryboard=async()=>{
+    if(!prompt.trim()){setStoryboardStatus('Write a prompt first.');return;}
+    setStoryboardLoading(true);setStoryboardStatus('Claude is planning your video scenes…');setStoryboard(null);
+    try{
+      const response=await fetch('/api/storyboard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,duration,style:theme==='luxury'?'luxury noir, premium cinematic':theme==='kinetic'?'bold kinetic motion graphics':'3D website showcase',language:'English'})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||'Claude storyboard generation failed.');
+      setStoryboard(data.storyboard);
+      setHeadline(data.storyboard.headline||data.storyboard.title||'');
+      setSubheadline(data.storyboard.subheadline||data.storyboard.hook||'');
+      setVoiceStatus('');
+      setStoryboardStatus('Storyboard created by Claude. Original video footage still needs a video-generation provider.');
+    }catch(error){setStoryboardStatus(error.message||'Storyboard generation failed.');}
+    finally{setStoryboardLoading(false);}
+  };
+
   const uploadVoice=(file)=>{
     if(!file)return;
     if(!file.type.startsWith('audio/')){setVoiceStatus('Please choose an audio file.');return;}
@@ -122,6 +143,23 @@ export default function Home(){
         <div className="page-title-row"><div><div className="eyebrow">REMOTION VIDEO WORKSPACE</div><h1>Create your next Reel.</h1><p className="muted">Design a vertical video, add narration and preview the complete timeline.</p></div><button className="secondary-btn" onClick={saveDraft}>▣ {saved?'Saved':'Save draft'}</button></div>
         <div className="studio-layout">
           <div className="editor-column">
+
+            <div className="panel editor-panel">
+              <div className="step-title"><span>✦</span><div><h3>Describe your video</h3><small>Write any idea. Claude will create a unique scene plan.</small></div></div>
+              <label className="field-label">Your prompt</label>
+              <textarea className="text-field" value={prompt} onChange={e=>setPrompt(e.target.value)} rows={5} maxLength={4000} placeholder="Describe the video you want to create…"/>
+              <div className="field-meta"><span>Be specific about the story, visuals and message.</span><span>{prompt.length}/4000</span></div>
+              <button className="primary-btn wide" disabled={storyboardLoading} onClick={generateStoryboard}>{storyboardLoading?'✦ Claude is creating your storyboard…':'✦ Generate video plan with Claude'}</button>
+              {storyboardStatus&&<div className="voice-feedback">{storyboardStatus}</div>}
+              {storyboard&&<div className="storyboard-result">
+                <div className="storyboard-heading"><span className="tag connected">CLAUDE READY</span><b>{storyboard.title}</b></div>
+                <p><strong>Hook:</strong> {storyboard.hook}</p>
+                <p><strong>Voice-over:</strong> {storyboard.voiceover}</p>
+                <div className="scene-list">{storyboard.scenes.map((scene,index)=><div className="scene-card" key={index}><div className="scene-meta"><b>SCENE {String(index+1).padStart(2,'0')}</b><span>{scene.time}</span></div><p>{scene.purpose}</p><small>{scene.visual_prompt}</small><div className="scene-overlay">ON-SCREEN: {scene.on_screen_text}</div></div>)}</div>
+                <p><strong>CTA:</strong> {storyboard.cta}</p>
+              </div>}
+            </div>
+
             <div className="panel editor-panel"><div className="step-title"><span>01</span><div><h3>Reel content</h3><small>Build the message that drives the story.</small></div></div>
               <label className="field-label">Main headline</label><textarea className="text-field headline-field" value={headline} onChange={e=>setHeadline(e.target.value)} maxLength={90}/>
               <div className="field-meta"><span>Keep it short and memorable.</span><span>{headline.length}/90</span></div>
